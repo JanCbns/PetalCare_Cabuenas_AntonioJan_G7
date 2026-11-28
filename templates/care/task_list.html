@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Care Tasks · PetalCare{% endblock %}
+{% block content %}
+<h2>Care Tasks</h2>
+<div class="tabs">
+  {% for key, label in filters.items %}
+    <a class="btn small {% if key != current %}secondary{% endif %}" href="?status={{ key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<div class="card">
+{% if tasks %}
+  <table>
+    <tr><th>Plant</th><th>Care</th><th>Due</th><th>Status</th><th></th></tr>
+    {% for t in tasks %}
+    <tr>
+      <td><a href="{% url 'plant_detail' t.schedule.plant_id %}">{{ t.schedule.plant.name }}</a></td>
+      <td>{{ t.schedule.care_type }}</td>
+      <td>{{ t.due_datetime|date:"M d, Y h:i A" }}</td>
+      <td>
+        {% if t.is_overdue %}<span class="badge overdue">Overdue</span>
+        {% elif t.is_due_today %}<span class="badge today">Due today</span>
+        {% elif t.status == "DONE" %}<span class="badge done">Done{% if t.finished_on_time %} · on time{% endif %}</span>
+        {% elif t.status == "SKIPPED" %}<span class="badge skipped">Skipped</span>
+        {% else %}<span class="badge">Upcoming</span>{% endif %}
+      </td>
+      <td>
+        {% if t.is_pending %}
+        <form class="inline" method="post" action="{% url 'task_done' t.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn small" type="submit">Done</button></form>
+        <form class="inline" method="post" action="{% url 'task_skip' t.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn small secondary" type="submit">Skip</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if is_paginated %}
+  <p>
+    {% if page_obj.has_previous %}<a href="?status={{ current }}&page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_next %}<a href="?status={{ current }}&page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+  </p>
+  {% endif %}
+{% else %}
+  <p>No {{ current }} tasks. <a href="{% url 'plant_list' %}">Open a plant</a> to add a care schedule.</p>
+{% endif %}
+</div>
+{% endblock %}
