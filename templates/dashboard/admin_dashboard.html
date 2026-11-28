@@ -5,6 +5,9 @@
   <div class="card"><strong>{{ total_users }}</strong>Total Users</div>
   <div class="card"><strong>{{ owner_count }}</strong>Plant Owners</div>
   <div class="card"><strong>{{ admin_count }}</strong>Administrators</div>
+  <div class="card"><strong>{{ total_plants }}</strong>Plants (all users)</div>
+  <div class="card"><strong>{{ total_tasks }}</strong>Care Tasks (all users)</div>
+  <div class="card"><strong>{{ care_type_count }}</strong>Active Care Types</div>
 </div>
 <div class="card">
   <h3>Newest Users</h3>
@@ -15,6 +18,7 @@
           <td>{{ u.get_role_display }}</td><td>{{ u.date_joined|date:"M d, Y" }}</td></tr>
     {% endfor %}
   </table>
-  <p><a class="btn" href="{% url 'admin:accounts_customuser_changelist' %}">Manage Users</a></p>
+  <p><a class="btn" href="{% url 'admin:accounts_customuser_changelist' %}">Manage Users</a>
+  <a class="btn secondary" href="{% url 'admin:care_caretype_changelist' %}">Manage Care Types</a></p>
 </div>
 {% endblock %}

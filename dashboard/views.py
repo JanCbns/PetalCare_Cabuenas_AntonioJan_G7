@@ -4,6 +4,8 @@ from django.views.generic import TemplateView
 
 from accounts.mixins import RoleRequiredMixin
 from accounts.models import CustomUser
+from care.analytics import dashboard_stats
+from care.models import CareTask, CareType
 from plants.models import Plant
 
 Role = CustomUser.Role
@@ -22,8 +24,7 @@ class OwnerDashboardView(RoleRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx.update(total_plants=Plant.objects.filter(owner=self.request.user).count(),
-                   due_today=0, overdue=0, upcoming=[])
+        ctx.update(dashboard_stats(self.request.user))
         return ctx
 
 
@@ -36,5 +37,8 @@ class AdminDashboardView(RoleRequiredMixin, TemplateView):
         ctx["total_users"] = CustomUser.objects.count()
         ctx["owner_count"] = CustomUser.objects.filter(role=Role.PLANT_OWNER).count()
         ctx["admin_count"] = CustomUser.objects.filter(role=Role.ADMIN).count()
+        ctx["total_plants"] = Plant.objects.count()
+        ctx["total_tasks"] = CareTask.objects.count()
+        ctx["care_type_count"] = CareType.objects.filter(is_active=True).count()
         ctx["recent_users"] = CustomUser.objects.order_by("-date_joined")[:5]
         return ctx

@@ -65,11 +65,6 @@ DATABASES = {
     }
 }
 
-# Run the automated tests on a throwaway in-memory SQLite database so that
-# `python manage.py test` never needs create-database rights on Supabase.
-if "test" in sys.argv:
-    DATABASES["default"] = {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
-
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

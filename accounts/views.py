@@ -5,7 +5,10 @@ from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, TemplateView, UpdateView
 
+from care.analytics import garden_summary
+
 from .forms import RegistrationForm, ProfileUpdateForm
+from .models import CustomUser
 
 
 class SignUpView(CreateView):
@@ -50,6 +53,13 @@ class PetalLogoutView(LogoutView):
 
 class ProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        if self.request.user.role == CustomUser.Role.PLANT_OWNER:
+            ctx["garden"] = garden_summary(self.request.user)
+            ctx["total_plants"] = self.request.user.plants.count()
+        return ctx
 
 
 class ProfileUpdateView(LoginRequiredMixin, UpdateView):

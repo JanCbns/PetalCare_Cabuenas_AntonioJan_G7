@@ -18,4 +18,50 @@
   </table>
   <p><a class="btn" href="{% url 'profile_edit' %}">Edit profile</a></p>
 </div>
+{% if garden %}
+<div class="card" style="margin-top:1rem">
+  <h2>Garden summary</h2>
+  <p class="muted">{{ total_plants }} plant{{ total_plants|pluralize }} · {{ garden.total_done }} care task{{ garden.total_done|pluralize }} completed</p>
+  <div class="charts">
+    <div>
+      <h4>Care-type breakdown</h4>
+      {% if garden.breakdown %}
+      <svg class="chart-svg" viewBox="0 0 36 36" role="img" aria-label="Completed tasks by care type">
+        <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#eee" stroke-width="5"/>
+        {% for seg in garden.breakdown %}
+        <circle cx="18" cy="18" r="15.9155" fill="none" stroke="{{ seg.color }}" stroke-width="5"
+                stroke-dasharray="{{ seg.dash }}" stroke-dashoffset="{{ seg.offset }}"/>
+        {% endfor %}
+      </svg>
+      <ul class="legend">
+        {% for seg in garden.breakdown %}<li><i style="background:{{ seg.color }}"></i>{{ seg.label }}: {{ seg.value }} ({{ seg.pct }}%)</li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted">Complete a care task to see your breakdown.</p>{% endif %}
+    </div>
+    <div>
+      <h4>On-time completion rate</h4>
+      <svg class="chart-svg" viewBox="0 0 36 36" role="img" aria-label="On-time completion rate {{ garden.rate }} percent">
+        <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#eee" stroke-width="4"/>
+        <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#2f6b3f" stroke-width="4"
+                stroke-dasharray="{{ garden.rate }} {{ garden.rate_rest }}" stroke-dashoffset="25"/>
+        <text x="18" y="20.5" text-anchor="middle" font-size="8" font-weight="bold" fill="#222">{{ garden.rate }}%</text>
+      </svg>
+      <p class="muted" style="text-align:center">
+        {% if garden.has_data %}{{ garden.on_time }} of {{ garden.denominator }} tasks done on time{% else %}No care history yet{% endif %}
+      </p>
+    </div>
+    <div>
+      <h4>Weekly activity</h4>
+      <div class="bars" role="img" aria-label="Tasks completed per day over the last 7 days">
+        {% for d in garden.weekly %}
+        <div class="bar" title="{{ d.date|date:'M d' }}: {{ d.count }}">
+          <small>{{ d.count }}</small><span style="height:{{ d.height }}%"></span>{{ d.label }}
+        </div>
+        {% endfor %}
+      </div>
+      <p class="muted">{{ garden.weekly_total }} task{{ garden.weekly_total|pluralize }} completed in the last 7 days</p>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
