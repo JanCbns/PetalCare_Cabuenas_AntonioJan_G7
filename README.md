@@ -75,7 +75,7 @@ DB_PORT=5432
 ```bash
 python manage.py test
 ```
-Tests run on a temporary in-memory SQLite database, so they never touch Supabase.
+Tests run against your Supabase PostgreSQL connection from `.env`. Django creates a temporary `test_<DB_NAME>` database for the run and deletes it afterwards, so your real data is not touched.
 
 ## Git workflow
 `main` (stable) ← `develop` (integration) ← `feature/<name>` (one per feature, merged through Pull Requests).
