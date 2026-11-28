@@ -20,19 +20,6 @@
     .btn{background:#2f6b3f;color:#fff;border:0;padding:.5rem 1rem;border-radius:6px;text-decoration:none;cursor:pointer}
     .avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;background:#ddd}
     table{width:100%;border-collapse:collapse} td,th{padding:.4rem;text-align:left;border-bottom:1px solid #eee}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin:1rem 0}
-    .muted{color:#667;font-weight:normal}
-    .btn.secondary{background:#e3ebe2;color:#2f6b3f} .btn.danger{background:#b00020}
-    .btn.small{padding:.25rem .6rem;font-size:.85rem}
-    .searchbar{display:flex;gap:.5rem;margin:.8rem 0} .searchbar input{max-width:320px}
-    textarea{width:100%;max-width:520px;box-sizing:border-box;padding:.4rem;font-family:inherit}
-    .helptext{display:block;color:#667;font-size:.85rem}
-    .badge{display:inline-block;padding:.1rem .55rem;border-radius:999px;font-size:.8rem;background:#e3ebe2}
-    .badge.overdue{background:#f8d7da;color:#842029}.badge.today{background:#fff3cd;color:#664d03}
-    .badge.done{background:#d9f2df;color:#14532d}.badge.skipped{background:#e9e9ee;color:#444}
-    .tabs{display:flex;gap:.4rem;margin:.8rem 0;flex-wrap:wrap}
-    .inline{display:inline}
   </style>
 </head>
 <body>
@@ -43,7 +30,7 @@
     {% if user.role == "ADMIN" %}
       <a href="{% url 'admin:index' %}">Django Admin</a>
     {% else %}
-      <a href="{% url 'plant_list' %}">My Plants</a>
+      <a href="#">My Plants</a>
     {% endif %}
     <a href="{% url 'profile' %}">Profile</a>
     <span class="spacer"></span>
