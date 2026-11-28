@@ -1,0 +1,82 @@
+# 🌱 PetalCare
+
+PetalCare is a web application built with **Python, Django and PostgreSQL (Supabase)** that helps students and hobbyists keep their houseplants healthy by tracking care schedules and showing what care is due.
+
+## Core feature: Plant Care Scheduling and Task Tracking
+
+After registering and logging in, a Plant Owner can:
+
+1. **Add plants** (name, species, location, date acquired, notes) — view, edit and delete them (max 50 per user).
+2. **Create care schedules** per plant for **Watering, Fertilizing or Repotting** (one schedule per care type per plant) with a start date/time and an optional repeat interval in days.
+3. **Track care tasks.** Every schedule produces a care task. The user marks it **Done** or **Skipped**; recurring schedules automatically create the next task.
+4. **See what needs attention** on the dashboard (Total Plants, Due Today, Overdue, Upcoming Care – next 7 tasks).
+5. **Review their habits** on the Profile page: care-type breakdown (donut), on-time completion rate (progress ring) and weekly activity (bar chart).
+
+### Business rules
+| Rule | Enforced in |
+|---|---|
+| Max 50 plants per user | `PlantForm.clean` |
+| Plant names unique per user (case-insensitive) | Form + DB unique constraint |
+| Date acquired cannot be in the future | `PlantForm` |
+| One schedule per care type per plant | Form + DB unique constraint |
+| Repeat interval is blank (one-time) or 1–365 days | Form + DB check constraint |
+| Only one pending task per schedule | DB partial unique constraint |
+| Recurring: next due = previous due + interval (skips missed occurrences if completed late) | `CareTask.resolve` |
+| A task can be recorded only once (Done **or** Skipped) | `CareTask.resolve` |
+| Deleting a plant removes its schedules and task history | `on_delete=CASCADE` |
+
+**Dashboard definitions.** *Overdue* = pending and due before now. *Due Today* = pending and due later today. *On-time rate* = tasks done on/before their due time ÷ (done + skipped + overdue).
+
+### Roles
+| Role | What they can do |
+|---|---|
+| **Plant Owner** | Registers, manages their own plants/schedules/tasks, dashboard, profile + garden summary. Cannot see other users' records (they get a 404). |
+| **Administrator** | Manages users and **care types** via the Django admin; admin dashboard shows system-wide counts. |
+
+## Standard features (still working)
+Account registration · Login / Logout · Role-based dashboard · User profile (view/edit, photo upload)
+
+## Project structure
+```
+accounts/   custom user (roles), registration, login/logout, profile
+plants/     Plant model + CRUD
+care/       CareType, CareSchedule, CareTask, task actions, analytics
+dashboard/  owner and admin dashboards
+templates/  base, accounts, plants, care, dashboard, registration
+docs/       ERD and completion report
+```
+
+## Setup
+```bash
+git clone https://github.com/JanCbns/PetalCare_Cabuenas_AntonioJan_G7.git
+cd PetalCare_Cabuenas_AntonioJan_G7
+python -m venv .venv
+.venv\Scripts\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+cp .env.example .env              # then fill in your Supabase credentials
+python manage.py migrate          # creates tables and seeds the 3 care types
+python manage.py createsuperuser  # becomes an Administrator
+python manage.py runserver
+```
+Open http://127.0.0.1:8000/. Register a new account to get a Plant Owner.
+
+`.env` (never committed):
+```
+SECRET_KEY=...
+DEBUG=True
+DB_NAME=postgres
+DB_USER=postgres.<project-ref>
+DB_PASSWORD=...
+DB_HOST=<pooler-host>.pooler.supabase.com
+DB_PORT=5432
+```
+
+## Tests
+```bash
+python manage.py test
+```
+Tests run on a temporary in-memory SQLite database, so they never touch Supabase.
+
+## Git workflow
+`main` (stable) ← `develop` (integration) ← `feature/<name>` (one per feature, merged through Pull Requests).
+Feature branches: `feature/plant-management`, `feature/care-schedules`, `feature/garden-dashboard`.
