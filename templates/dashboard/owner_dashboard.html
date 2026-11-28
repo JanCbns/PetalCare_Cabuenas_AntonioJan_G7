@@ -1,13 +1,39 @@
 {% extends "base.html" %}
+{% block title %}Dashboard · PetalCare{% endblock %}
 {% block content %}
 <h2>Hello, {{ user.first_name|default:user.username }} 🌿</h2>
 <div class="cards">
-  <div class="card"><strong>{{ total_plants }}</strong>Total Plants</div>
-  <div class="card"><strong>{{ due_today }}</strong>Due Today</div>
-  <div class="card"><strong>{{ overdue }}</strong>Overdue</div>
+  <a class="card statlink" href="{% url 'plant_list' %}"><strong>{{ total_plants }}</strong>Total Plants</a>
+  <a class="card statlink" href="{% url 'task_list' %}?status=pending"><strong>{{ due_today }}</strong>Due Today</a>
+  <a class="card statlink" href="{% url 'task_list' %}?status=overdue"><strong>{{ overdue }}</strong>Overdue</a>
 </div>
 <div class="card">
-  <h3>Upcoming Care</h3>
-  <p>No upcoming care tasks yet. Plants and schedules arrive in the next phase.</p>
+  <div class="row"><h3>Upcoming Care</h3><a href="{% url 'task_list' %}">See all tasks →</a></div>
+  {% if upcoming %}
+  <table>
+    <tr><th>Plant</th><th>Care</th><th>Due</th><th></th></tr>
+    {% for t in upcoming %}
+    <tr>
+      <td><a href="{% url 'plant_detail' t.schedule.plant_id %}">{{ t.schedule.plant.name }}</a></td>
+      <td>{{ t.schedule.care_type }}</td>
+      <td>{{ t.due_datetime|date:"M d, h:i A" }}
+        {% if t.is_overdue %}<span class="badge overdue">Overdue</span>
+        {% elif t.is_due_today %}<span class="badge today">Today</span>{% endif %}</td>
+      <td>
+        <form class="inline" method="post" action="{% url 'task_done' t.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn small" type="submit">Done</button></form>
+        <form class="inline" method="post" action="{% url 'task_skip' t.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn small secondary" type="submit">Skip</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% elif total_plants %}
+  <p>No upcoming care tasks. Open a plant and add a care schedule.</p>
+  {% else %}
+  <p>Welcome! <a href="{% url 'plant_add' %}">Add your first plant</a>, then set up its care schedule.</p>
+  {% endif %}
 </div>
 {% endblock %}
