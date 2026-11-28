@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 
 from accounts.mixins import RoleRequiredMixin
 from accounts.models import CustomUser
+from plants.models import Plant
 
 Role = CustomUser.Role
 
@@ -21,7 +22,8 @@ class OwnerDashboardView(RoleRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx.update(total_plants=0, due_today=0, overdue=0, upcoming=[])
+        ctx.update(total_plants=Plant.objects.filter(owner=self.request.user).count(),
+                   due_today=0, overdue=0, upcoming=[])
         return ctx
 
 

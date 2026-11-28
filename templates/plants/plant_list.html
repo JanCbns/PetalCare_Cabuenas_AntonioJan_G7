@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}My Plants · PetalCare{% endblock %}
+{% block content %}
+<div class="row">
+  <h2>My Plants <small class="muted">({{ plant_count }}/{{ max_plants }})</small></h2>
+  <a class="btn" href="{% url 'plant_add' %}">+ Add plant</a>
+</div>
+<form method="get" class="searchbar">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name or species">
+  <button class="btn" type="submit">Search</button>
+  {% if q %}<a class="btn secondary" href="{% url 'plant_list' %}">Clear</a>{% endif %}
+</form>
+{% if plants %}
+<div class="grid">
+  {% for plant in plants %}
+  <div class="card">
+    <h3><a href="{% url 'plant_detail' plant.pk %}">{{ plant.name }}</a></h3>
+    <p class="muted">{{ plant.species|default:"Species not set" }}</p>
+    <p>📍 {{ plant.location|default:"No location" }}</p>
+    <p>
+      <a class="btn small" href="{% url 'plant_detail' plant.pk %}">View</a>
+      <a class="btn small secondary" href="{% url 'plant_edit' plant.pk %}">Edit</a>
+      <a class="btn small danger" href="{% url 'plant_delete' plant.pk %}">Delete</a>
+    </p>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  {% if q %}<p>No plants match “{{ q }}”.</p>
+  {% else %}<p>Your garden is empty. <a href="{% url 'plant_add' %}">Add your first plant</a> to get started.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

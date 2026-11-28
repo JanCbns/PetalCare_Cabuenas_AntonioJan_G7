@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Add plant{% endif %} · PetalCare{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{% if object %}Edit {{ object.name }}{% else %}Add a plant{% endif %}</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn" type="submit">{% if object %}Save changes{% else %}Add plant{% endif %}</button>
+    <a class="btn secondary" href="{% if object %}{% url 'plant_detail' object.pk %}{% else %}{% url 'plant_list' %}{% endif %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
