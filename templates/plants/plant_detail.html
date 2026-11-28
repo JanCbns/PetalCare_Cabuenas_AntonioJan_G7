@@ -16,6 +16,43 @@
     <tr><th>Notes</th><td>{{ plant.notes|default:"—"|linebreaksbr }}</td></tr>
   </table>
 </div>
-{% block care %}{% endblock %}
+<div class="card" style="margin-top:1rem">
+  <div class="row">
+    <h3>Care schedules</h3>
+    {% if can_add_schedule %}<a class="btn small" href="{% url 'schedule_add' plant.pk %}">+ Add schedule</a>{% endif %}
+  </div>
+  {% if schedules %}
+  <table>
+    <tr><th>Care</th><th>Repeats</th><th>Next task</th><th></th></tr>
+    {% for s in schedules %}
+    <tr>
+      <td>{{ s.care_type }}</td>
+      <td>{% if s.repeat_interval_days %}Every {{ s.repeat_interval_days }} day{{ s.repeat_interval_days|pluralize }}{% else %}One-time{% endif %}</td>
+      <td>
+        {% if s.next_task %}
+          {{ s.next_task.due_datetime|date:"M d, Y h:i A" }}
+          {% if s.next_task.is_overdue %}<span class="badge overdue">Overdue</span>
+          {% elif s.next_task.is_due_today %}<span class="badge today">Today</span>{% endif %}
+        {% else %}<span class="muted">All done</span>{% endif %}
+      </td>
+      <td>
+        {% if s.next_task %}
+        <form class="inline" method="post" action="{% url 'task_done' s.next_task.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn small" type="submit">Done</button></form>
+        <form class="inline" method="post" action="{% url 'task_skip' s.next_task.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn small secondary" type="submit">Skip</button></form>
+        {% endif %}
+        <a class="btn small secondary" href="{% url 'schedule_edit' s.pk %}">Edit</a>
+        <a class="btn small danger" href="{% url 'schedule_delete' s.pk %}">Delete</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No care schedules yet. Add one for watering, fertilizing or repotting.</p>
+  {% endif %}
+</div>
 <p><a href="{% url 'plant_list' %}">← Back to My Plants</a></p>
 {% endblock %}
