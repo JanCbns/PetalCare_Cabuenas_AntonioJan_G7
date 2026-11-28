@@ -43,6 +43,19 @@ class PlantDetailView(OwnerPlantMixin, DetailView):
     template_name = "plants/plant_detail.html"
     context_object_name = "plant"
 
+    def get_context_data(self, **kwargs):
+        from care.models import CareType   # imported here to avoid a circular import
+        ctx = super().get_context_data(**kwargs)
+        schedules = list(self.object.schedules.select_related("care_type")
+                         .prefetch_related("tasks"))
+        for s in schedules:
+            s.next_task = next((t for t in s.tasks.all() if t.is_pending), None)
+        ctx["schedules"] = schedules
+        used = [s.care_type_id for s in schedules]
+        ctx["can_add_schedule"] = CareType.objects.filter(is_active=True) \
+            .exclude(pk__in=used).exists()
+        return ctx
+
 
 class PlantFormMixin:
     form_class = PlantForm

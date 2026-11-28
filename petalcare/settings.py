@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "accounts",
     "dashboard",
     "plants",
+    "care",
 ]
 
 MIDDLEWARE = [
