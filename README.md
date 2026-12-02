@@ -21,7 +21,8 @@ After registering and logging in, a Plant Owner can:
 | One schedule per care type per plant | Form + DB unique constraint |
 | Repeat interval is blank (one-time) or 1–365 days | Form + DB check constraint |
 | Only one pending task per schedule | DB partial unique constraint |
-| Recurring: next due = previous due + interval (skips missed occurrences if completed late) | `CareTask.resolve` |
+| Recurring: next due = previous due + interval; occurrences missed while late are recorded as Missed (max 60) | `CareTask.resolve` |
+| Only the latest recorded task of a schedule can be undone | `CareTask.reopen` |
 | A task can be recorded only once (Done **or** Skipped) | `CareTask.resolve` |
 | Deleting a plant removes its schedules and task history | `on_delete=CASCADE` |
 
@@ -64,6 +65,8 @@ Open http://127.0.0.1:8000/. Register a new account to get a Plant Owner.
 ```
 SECRET_KEY=...
 DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
+USE_HTTPS=False
 DB_NAME=postgres
 DB_USER=postgres.<project-ref>
 DB_PASSWORD=...
@@ -75,8 +78,15 @@ DB_PORT=5432
 ```bash
 python manage.py test
 ```
-Tests run against your Supabase PostgreSQL connection from `.env`. Django creates a temporary `test_<DB_NAME>` database for the run and deletes it afterwards, so your real data is not touched.
+Runs all Django tests (core feature, standard features, security audit). Tests use your Supabase PostgreSQL connection from `.env`: Django creates a temporary `test_<DB_NAME>` database and deletes it afterwards, so real data is not touched.
+
+Run one area: `python manage.py test care`, `python manage.py test plants`, `python manage.py test petalcare`.
+
+## Hardening (PD3)
+- Undo for recorded tasks; missed recurring occurrences are recorded as `Missed` (max 60 per completion).
+- Custom 404, 403 and 500 pages. Set `DEBUG=False` in `.env` to see them.
+- Server-side validation, ownership checks in every view, CSRF on all POST forms, POST-only actions with confirmation pages.
+- `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS` and database credentials come from `.env`.
 
 ## Git workflow
-`main` (stable) ← `develop` (integration) ← `feature/<name>` (one per feature, merged through Pull Requests).
-Feature branches: `feature/plant-management`, `feature/care-schedules`, `feature/garden-dashboard`.
+`main` (stable) ← `develop` (integration) ← `fix/<issue>`, `hardening/<area>`, `test/<area>` branches merged through Pull Requests.
