@@ -5,9 +5,10 @@ from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+MAX_MISSED_BACKFILL = 60
+
 
 class CareType(models.Model):
-    """Reference data (Watering, Fertilizing, Repotting) managed by the Administrator."""
     name = models.CharField(max_length=50, unique=True)
     description = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)
@@ -20,7 +21,6 @@ class CareType(models.Model):
 
 
 class CareSchedule(models.Model):
-    """One schedule per care type per plant."""
     plant = models.ForeignKey("plants.Plant", on_delete=models.CASCADE,
                               related_name="schedules")
     care_type = models.ForeignKey(CareType, on_delete=models.PROTECT,
@@ -50,7 +50,6 @@ class CareSchedule(models.Model):
         return bool(self.repeat_interval_days)
 
     def save(self, *args, **kwargs):
-        # Records always belong to the plant's owner.
         self.user_id = self.plant.owner_id
         super().save(*args, **kwargs)
 
@@ -60,6 +59,7 @@ class CareTask(models.Model):
         PENDING = "PENDING", "Pending"
         DONE = "DONE", "Done"
         SKIPPED = "SKIPPED", "Skipped"
+        MISSED = "MISSED", "Missed"
 
     schedule = models.ForeignKey(CareSchedule, on_delete=models.CASCADE,
                                  related_name="tasks")
@@ -75,10 +75,13 @@ class CareTask(models.Model):
         ordering = ["due_datetime"]
         indexes = [models.Index(fields=["user", "status", "due_datetime"])]
         constraints = [
-            # A schedule never has more than one open task at a time.
             models.UniqueConstraint(fields=["schedule"],
                                     condition=Q(status="PENDING"),
                                     name="one_pending_task_per_schedule"),
+            models.CheckConstraint(
+                condition=(Q(status__in=["PENDING", "MISSED"], completed_at__isnull=True)
+                           | Q(status__in=["DONE", "SKIPPED"], completed_at__isnull=False)),
+                name="task_completed_at_matches_status"),
         ]
 
     def __str__(self):
@@ -107,14 +110,11 @@ class CareTask(models.Model):
                 and self.completed_at <= self.due_datetime)
 
     def resolve(self, status):
-        """Mark a pending task DONE or SKIPPED; recurring schedules get the next task.
-
-        Returns the new CareTask for recurring schedules, otherwise None.
-        """
         if status not in (self.Status.DONE, self.Status.SKIPPED):
             raise ValueError("Status must be DONE or SKIPPED.")
         with transaction.atomic():
-            task = CareTask.objects.select_for_update().get(pk=self.pk)
+            task = (CareTask.objects.select_for_update()
+                    .select_related("schedule").get(pk=self.pk))
             if not task.is_pending:
                 raise ValueError("This task has already been recorded.")
             now = timezone.now()
@@ -127,6 +127,33 @@ class CareTask(models.Model):
                 return None
             step = timedelta(days=interval)
             next_due = task.due_datetime + step
-            while next_due <= now:      # catch up if the user was late
-                next_due += step
+            if next_due <= now:
+                missed = (now - next_due) // step + 1
+                if missed > MAX_MISSED_BACKFILL:
+                    next_due += step * (missed - MAX_MISSED_BACKFILL)
+                    missed = MAX_MISSED_BACKFILL
+                for _ in range(missed):
+                    CareTask.objects.create(schedule=task.schedule, due_datetime=next_due,
+                                            status=self.Status.MISSED)
+                    next_due += step
             return CareTask.objects.create(schedule=task.schedule, due_datetime=next_due)
+
+    def reopen(self):
+        with transaction.atomic():
+            task = (CareTask.objects.select_for_update()
+                    .select_related("schedule").get(pk=self.pk))
+            if task.status not in (self.Status.DONE, self.Status.SKIPPED):
+                raise ValueError("Only a recorded task can be undone.")
+            latest = (CareTask.objects
+                      .filter(schedule=task.schedule,
+                              status__in=[self.Status.DONE, self.Status.SKIPPED])
+                      .order_by("-completed_at", "-due_datetime", "-pk").first())
+            if latest.pk != task.pk:
+                raise ValueError("Only the most recently recorded task of a schedule can be undone.")
+            CareTask.objects.filter(
+                schedule=task.schedule, due_datetime__gt=task.due_datetime,
+                status__in=[self.Status.PENDING, self.Status.MISSED]).delete()
+            task.status = self.Status.PENDING
+            task.completed_at = None
+            task.save()
+            self.status, self.completed_at = task.status, task.completed_at

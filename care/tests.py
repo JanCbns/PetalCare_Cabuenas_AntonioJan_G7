@@ -136,12 +136,16 @@ class TaskTests(CareBase):
                          t.due_datetime + timedelta(days=6))
         self.assertEqual(CareTask.objects.filter(status="SKIPPED").count(), 1)
 
-    def test_late_completion_skips_missed_occurrences(self):
+    def test_late_completion_records_missed_occurrences(self):
         t = self.make_task(days=2, due=timezone.now() - timedelta(days=5))
         self.client.post(reverse("task_done", args=[t.pk]))
         nxt = CareTask.objects.get(status="PENDING")
         self.assertGreater(nxt.due_datetime, timezone.now())
         self.assertEqual((nxt.due_datetime - t.due_datetime).days % 2, 0)
+        missed = CareTask.objects.filter(status="MISSED").order_by("due_datetime")
+        self.assertEqual(missed.count(), 2)
+        self.assertTrue(all(m.due_datetime < timezone.now() for m in missed))
+        self.assertTrue(all(m.completed_at is None for m in missed))
 
     def test_task_cannot_be_resolved_twice(self):
         t = self.make_task(days=3)

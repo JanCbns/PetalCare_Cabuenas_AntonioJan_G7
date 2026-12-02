@@ -1,8 +1,9 @@
 from django.contrib import messages
-from django.http import Http404
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
@@ -13,9 +14,20 @@ from plants.models import Plant
 from .forms import ScheduleForm
 from .models import CareSchedule, CareTask, CareType
 
+DUPLICATE_SCHEDULE_MESSAGE = "A schedule for this care type already exists for this plant."
+
 
 class OwnerOnlyMixin(RoleRequiredMixin):
     allowed_roles = (CustomUser.Role.PLANT_OWNER,)
+
+
+def redirect_back(request, default="task_list"):
+    destination = request.POST.get("next", "")
+    if destination and url_has_allowed_host_and_scheme(
+            destination, allowed_hosts={request.get_host()},
+            require_https=request.is_secure()):
+        return redirect(destination)
+    return redirect(default)
 
 
 class ScheduleCreateView(OwnerOnlyMixin, CreateView):
@@ -46,7 +58,11 @@ class ScheduleCreateView(OwnerOnlyMixin, CreateView):
         return ctx
 
     def form_valid(self, form):
-        self.object = form.save()
+        try:
+            self.object = form.save()
+        except IntegrityError:
+            form.add_error(None, DUPLICATE_SCHEDULE_MESSAGE)
+            return self.form_invalid(form)
         messages.success(self.request, f"{self.object.care_type} schedule added for "
                                        f"{self.plant.name}. The first task has been created.")
         return redirect("plant_detail", pk=self.plant.pk)
@@ -75,7 +91,11 @@ class ScheduleUpdateView(OwnerOnlyMixin, UpdateView):
         return ctx
 
     def form_valid(self, form):
-        self.object = form.save()
+        try:
+            self.object = form.save()
+        except IntegrityError:
+            form.add_error(None, "This schedule could not be saved. Please try again.")
+            return self.form_invalid(form)
         messages.success(self.request, f"{self.object.care_type} schedule updated.")
         return redirect("plant_detail", pk=self.object.plant_id)
 
@@ -106,7 +126,7 @@ class TaskListView(OwnerOnlyMixin, ListView):
     context_object_name = "tasks"
     paginate_by = 20
     FILTERS = {"pending": "Pending", "overdue": "Overdue", "done": "Done",
-               "skipped": "Skipped", "all": "All"}
+               "skipped": "Skipped", "missed": "Missed", "all": "All"}
 
     def get_filter(self):
         f = self.request.GET.get("status", "pending")
@@ -123,17 +143,37 @@ class TaskListView(OwnerOnlyMixin, ListView):
                              due_datetime__lt=timezone.now()).order_by("due_datetime")
         if f in ("done", "skipped"):
             return qs.filter(status=f.upper()).order_by("-completed_at")
+        if f == "missed":
+            return qs.filter(status=CareTask.Status.MISSED).order_by("-due_datetime")
         return qs.order_by("-due_datetime")
+
+    def paginate_queryset(self, queryset, page_size):
+        paginator = self.get_paginator(
+            queryset, page_size, orphans=self.get_paginate_orphans(),
+            allow_empty_first_page=self.get_allow_empty())
+        page = paginator.get_page(self.request.GET.get(self.page_kwarg))
+        return paginator, page, page.object_list, page.has_other_pages()
+
+    def get_undoable_ids(self):
+        latest = {}
+        recorded = (CareTask.objects
+                    .filter(user=self.request.user,
+                            status__in=[CareTask.Status.DONE, CareTask.Status.SKIPPED])
+                    .order_by("completed_at", "due_datetime", "pk")
+                    .values_list("pk", "schedule_id"))
+        for pk, schedule_id in recorded:
+            latest[schedule_id] = pk
+        return set(latest.values())
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["filters"] = self.FILTERS
         ctx["current"] = self.get_filter()
+        ctx["undo_ids"] = self.get_undoable_ids()
         return ctx
 
 
 class TaskResolveView(OwnerOnlyMixin, View):
-    """POST-only: mark a task done or skipped."""
     status = None
     http_method_names = ["post"]
 
@@ -149,7 +189,20 @@ class TaskResolveView(OwnerOnlyMixin, View):
             verb = "marked as done" if self.status == CareTask.Status.DONE else "skipped"
             extra = f" Next due {timezone.localtime(nxt.due_datetime):%b %d, %Y %I:%M %p}." if nxt else ""
             messages.success(request, f"{label} {verb}.{extra}")
-        dest = request.POST.get("next", "")
-        if dest.startswith("/") and not dest.startswith("//"):
-            return redirect(dest)
-        return redirect("task_list")
+        return redirect_back(request)
+
+
+class TaskReopenView(OwnerOnlyMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        task = get_object_or_404(CareTask.objects.select_related("schedule__plant", "schedule__care_type"),
+                                 pk=pk, user=request.user)
+        label = f"{task.schedule.care_type} for {task.schedule.plant.name}"
+        try:
+            task.reopen()
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, f"{label} was set back to pending.")
+        return redirect_back(request)
