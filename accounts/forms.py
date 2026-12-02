@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import CustomUser
 
+MAX_PHOTO_BYTES = 2 * 1024 * 1024
+
 
 class RegistrationForm(UserCreationForm):
     first_name = forms.CharField(max_length=150, required=True)
@@ -39,3 +41,9 @@ class ProfileUpdateForm(forms.ModelForm):
         if taken.exists():
             raise forms.ValidationError("This email is already used by another account.")
         return email
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get("profile_photo")
+        if photo and hasattr(photo, "size") and photo.size > MAX_PHOTO_BYTES:
+            raise forms.ValidationError("Profile photo must be 2 MB or smaller.")
+        return photo
