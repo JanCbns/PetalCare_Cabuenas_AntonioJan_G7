@@ -21,6 +21,7 @@
         {% elif t.is_due_today %}<span class="badge today">Due today</span>
         {% elif t.status == "DONE" %}<span class="badge done">Done{% if t.finished_on_time %} · on time{% endif %}</span>
         {% elif t.status == "SKIPPED" %}<span class="badge skipped">Skipped</span>
+        {% elif t.status == "MISSED" %}<span class="badge overdue">Missed</span>
         {% else %}<span class="badge">Upcoming</span>{% endif %}
       </td>
       <td>
@@ -31,6 +32,10 @@
         <form class="inline" method="post" action="{% url 'task_skip' t.pk %}">{% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button class="btn small secondary" type="submit">Skip</button></form>
+        {% elif t.pk in undo_ids %}
+        <form class="inline" method="post" action="{% url 'task_undo' t.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn small secondary" type="submit">Undo</button></form>
         {% endif %}
       </td>
     </tr>
