@@ -11,3 +11,7 @@ urlpatterns = [
     path("care/", include("care.urls")),
     path("", include("dashboard.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+handler403 = "petalcare.views.handler403"
+handler404 = "petalcare.views.handler404"
+handler500 = "petalcare.views.handler500"
