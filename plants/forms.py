@@ -3,6 +3,8 @@ from django.utils import timezone
 
 from .models import Plant, MAX_PLANTS_PER_USER
 
+MAX_NOTES_LENGTH = 1000
+
 
 class PlantForm(forms.ModelForm):
     class Meta:
@@ -27,6 +29,18 @@ class PlantForm(forms.ModelForm):
         if dupes.exists():
             raise forms.ValidationError("You already have a plant with this name.")
         return name
+
+    def clean_species(self):
+        return self.cleaned_data["species"].strip()
+
+    def clean_location(self):
+        return self.cleaned_data["location"].strip()
+
+    def clean_notes(self):
+        notes = self.cleaned_data["notes"].strip()
+        if len(notes) > MAX_NOTES_LENGTH:
+            raise forms.ValidationError(f"Notes cannot be longer than {MAX_NOTES_LENGTH} characters.")
+        return notes
 
     def clean_date_acquired(self):
         d = self.cleaned_data.get("date_acquired")

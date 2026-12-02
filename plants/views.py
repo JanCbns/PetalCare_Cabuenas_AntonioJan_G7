@@ -1,5 +1,7 @@
 from django.contrib import messages
+from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import (CreateView, DeleteView, DetailView,
                                   ListView, UpdateView)
@@ -12,7 +14,6 @@ from .models import Plant, MAX_PLANTS_PER_USER
 
 
 class OwnerPlantMixin(RoleRequiredMixin):
-    """Plant Owners only; every query is limited to the logged-in user's plants."""
     allowed_roles = (CustomUser.Role.PLANT_OWNER,)
     model = Plant
 
@@ -44,7 +45,7 @@ class PlantDetailView(OwnerPlantMixin, DetailView):
     context_object_name = "plant"
 
     def get_context_data(self, **kwargs):
-        from care.models import CareType   # imported here to avoid a circular import
+        from care.models import CareType
         ctx = super().get_context_data(**kwargs)
         schedules = list(self.object.schedules.select_related("care_type")
                          .prefetch_related("tasks"))
@@ -73,10 +74,24 @@ class PlantFormMixin:
 
 class PlantCreateView(PlantFormMixin, OwnerPlantMixin, CreateView):
     def form_valid(self, form):
-        form.instance.owner = self.request.user
-        response = super().form_valid(form)
+        limit_reached = False
+        try:
+            with transaction.atomic():
+                CustomUser.objects.select_for_update().get(pk=self.request.user.pk)
+                if Plant.objects.filter(owner=self.request.user).count() >= MAX_PLANTS_PER_USER:
+                    limit_reached = True
+                else:
+                    form.instance.owner = self.request.user
+                    self.object = form.save()
+        except IntegrityError:
+            form.add_error("name", "You already have a plant with this name.")
+            return self.form_invalid(form)
+        if limit_reached:
+            form.add_error(None, f"You have reached the limit of {MAX_PLANTS_PER_USER} plants. "
+                                 "Delete a plant before adding a new one.")
+            return self.form_invalid(form)
         messages.success(self.request, f"{self.object.name} was added to your garden.")
-        return response
+        return redirect(self.get_success_url())
 
     def get_success_url(self):
         return reverse_lazy("plant_detail", args=[self.object.pk])
@@ -84,9 +99,14 @@ class PlantCreateView(PlantFormMixin, OwnerPlantMixin, CreateView):
 
 class PlantUpdateView(PlantFormMixin, OwnerPlantMixin, UpdateView):
     def form_valid(self, form):
-        response = super().form_valid(form)
+        try:
+            with transaction.atomic():
+                self.object = form.save()
+        except IntegrityError:
+            form.add_error("name", "You already have a plant with this name.")
+            return self.form_invalid(form)
         messages.success(self.request, f"{self.object.name} was updated.")
-        return response
+        return redirect(self.get_success_url())
 
     def get_success_url(self):
         return reverse_lazy("plant_detail", args=[self.object.pk])
