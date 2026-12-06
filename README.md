@@ -1,4 +1,4 @@
-# 🌱 PetalCare
+# PetalCare
 
 PetalCare is a web application built with **Python, Django and PostgreSQL (Supabase)** that helps students and hobbyists keep their houseplants healthy by tracking care schedules and showing what care is due.
 
