@@ -2,6 +2,42 @@
 
 PetalCare is a web application built with **Python, Django and PostgreSQL (Supabase)** that helps students and hobbyists keep their houseplants healthy by tracking care schedules and showing what care is due.
 
+## Deployment
+
+**Deployment Link:** https://petalcare-cabuenas-antoniojan-g7.onrender.com
+
+**GitHub Repository:** https://github.com/JanCbns/PetalCare_Cabuenas_AntonioJan_G7
+
+> Hosted on Render's free tier. If the site has been idle, the first load can take up to about a minute while the service wakes up.
+
+### Test accounts (test passwords only)
+| Role | Username | Password |
+|---|---|---|
+| Plant Owner | `usertest1` | `user12345678` |
+| Administrator | `admintest2` | `admin12345678` |
+
+The Administrator can also open the Django admin site at `/admin/`.
+
+### Deployment steps
+1. Added production settings on branch `deploy/production-settings`: WhiteNoise middleware, `STATIC_ROOT` and static file storage, `CSRF_TRUSTED_ORIGINS` read from the environment, and a media route so profile photos are served with `DEBUG=False`.
+2. Added `gunicorn` and `whitenoise` to `requirements.txt`.
+3. Merged the changes by Pull Request into `develop`, then from `develop` into `main`.
+4. Created a **Web Service** on Render from the `main` branch (Python 3.14, free instance).
+5. Set the **Build Command**:
+   ```
+   pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+   ```
+6. Set the **Start Command**:
+   ```
+   gunicorn petalcare.wsgi
+   ```
+7. Set the environment variables on Render: `PYTHON_VERSION`, `SECRET_KEY`, `DEBUG=False`, `USE_HTTPS=True`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
+8. Connected the hosted **Supabase PostgreSQL** database (pooler host). Migrations are applied by the build command.
+9. Fixed `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` to match the deployed domain, then redeployed.
+10. Tested on the live site: HTTPS, CSS, custom 404, both roles, and the core feature.
+
+Known limitation: free hosting does not keep uploaded profile photos permanently (see the SRS, LIM-05).
+
 ## Core feature: Plant Care Scheduling and Task Tracking
 
 After registering and logging in, a Plant Owner can:
