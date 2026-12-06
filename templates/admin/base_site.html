@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  :root{
+    --primary:#123524;--secondary:#1f7a4d;--accent:#d94f7b;
+    --primary-fg:#fff;--header-color:#d4e6db;--header-branding-color:#fff;--header-bg:#123524;--header-link-color:#fff;
+    --breadcrumbs-fg:#d4e6db;--breadcrumbs-link-fg:#fff;--breadcrumbs-bg:#1f7a4d;
+    --link-fg:#165c39;--link-hover-color:#0f4a2c;--link-selected-fg:#1f7a4d;
+    --button-bg:#1f7a4d;--button-hover-bg:#165c39;--default-button-bg:#165c39;--default-button-hover-bg:#123524;
+    --object-tools-bg:#1f7a4d;--object-tools-hover-bg:#165c39;
+    --body-bg:#f4f7f5;--darkened-bg:#eef3f0;--selected-bg:#e3f1e9;--selected-row:#fff1cc;
+  }
+  #header{background:var(--header-bg)}
+  #site-name a{font-weight:700}
+</style>
+{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">PetalCare administration</a></div>{% endblock %}

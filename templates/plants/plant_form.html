@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{% if object %}Edit {{ object.name }}{% else %}Add plant{% endif %} · PetalCare{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>{% if object %}Edit {{ object.name }}{% else %}Add a plant{% endif %}</h2>
+<a class="crumb" href="{% if object %}{% url 'plant_detail' object.pk %}{% else %}{% url 'plant_list' %}{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>{% if object %}{{ object.name }}{% else %}My plants{% endif %}</a>
+<div class="page-head"><h1>{% if object %}Edit {{ object.name }}{% else %}Add a plant{% endif %}</h1></div>
+<div class="card form-card">
   <form method="post" novalidate>
     {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn" type="submit">{% if object %}Save changes{% else %}Add plant{% endif %}</button>
-    <a class="btn secondary" href="{% if object %}{% url 'plant_detail' object.pk %}{% else %}{% url 'plant_list' %}{% endif %}">Cancel</a>
+    {% include "partials/form_fields.html" %}
+    <div class="form-actions">
+      <button class="btn" type="submit">{% if object %}Save changes{% else %}Add plant{% endif %}</button>
+      <a class="btn secondary" href="{% if object %}{% url 'plant_detail' object.pk %}{% else %}{% url 'plant_list' %}{% endif %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

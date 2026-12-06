@@ -1,16 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Edit Profile · PetalCare{% endblock %}
+{% block title %}Edit profile · PetalCare{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>Edit Profile</h2>
-  {% if user.profile_photo %}
-    <img class="avatar" src="{{ user.profile_photo.url }}" alt="Profile photo">
-  {% endif %}
+<a class="crumb" href="{% url 'profile' %}"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>My profile</a>
+<div class="page-head"><h1>Edit profile</h1></div>
+<div class="card form-card">
+  <div class="profile-head" style="margin-bottom:1.4rem">
+    {% if user.profile_photo %}<img class="avatar sm" src="{{ user.profile_photo.url }}" alt="Profile photo">
+    {% else %}<div class="avatar avatar-fallback sm" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>{% endif %}
+    <div><strong>{{ user.username }}</strong><br><span class="muted">{{ user.get_role_display }}</span></div>
+  </div>
   <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn" type="submit">Save changes</button>
-    <a class="btn secondary" href="{% url 'profile' %}">Cancel</a>
+    {% include "partials/form_fields.html" %}
+    <div class="form-actions">
+      <button class="btn" type="submit">Save changes</button>
+      <a class="btn secondary" href="{% url 'profile' %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}
