@@ -1,24 +1,38 @@
 {% extends "base.html" %}
+{% block title %}Administrator dashboard · PetalCare{% endblock %}
 {% block content %}
-<h2>Administrator Dashboard</h2>
-<div class="cards">
-  <div class="card"><strong>{{ total_users }}</strong>Total Users</div>
-  <div class="card"><strong>{{ owner_count }}</strong>Plant Owners</div>
-  <div class="card"><strong>{{ admin_count }}</strong>Administrators</div>
-  <div class="card"><strong>{{ total_plants }}</strong>Plants (all users)</div>
-  <div class="card"><strong>{{ total_tasks }}</strong>Care Tasks (all users)</div>
-  <div class="card"><strong>{{ care_type_count }}</strong>Active Care Types</div>
+<div class="page-head">
+  <div>
+    <h1>Administrator dashboard</h1>
+    <p>System-wide overview</p>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span><strong>{{ total_users }}</strong><span class="lbl">Total users</span></span></div>
+  <div class="stat"><span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span><span><strong>{{ owner_count }}</strong><span class="lbl">Plant owners</span></span></div>
+  <div class="stat"><span class="stat-ico tone-petal"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span><strong>{{ admin_count }}</strong><span class="lbl">Administrators</span></span></div>
+  <div class="stat"><span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span><span><strong>{{ total_plants }}</strong><span class="lbl">Plants (all users)</span></span></div>
+  <div class="stat"><span class="stat-ico tone-amber"><svg class="ico" aria-hidden="true"><use href="#i-tasks"/></svg></span><span><strong>{{ total_tasks }}</strong><span class="lbl">Care tasks (all users)</span></span></div>
+  <div class="stat"><span class="stat-ico tone-water"><svg class="ico" aria-hidden="true"><use href="#i-drop"/></svg></span><span><strong>{{ care_type_count }}</strong><span class="lbl">Active care types</span></span></div>
 </div>
 <div class="card">
-  <h3>Newest Users</h3>
+  <div class="card-head">
+    <h2>Newest users</h2>
+    <div class="actions">
+      <a class="btn small" href="{% url 'admin:accounts_customuser_changelist' %}">Manage users</a>
+      <a class="btn small secondary" href="{% url 'admin:care_caretype_changelist' %}">Manage care types</a>
+    </div>
+  </div>
+  <div class="table-wrap">
   <table>
-    <tr><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr>
+    <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+    <tbody>
     {% for u in recent_users %}
       <tr><td>{{ u.username }}</td><td>{{ u.email }}</td>
-          <td>{{ u.get_role_display }}</td><td>{{ u.date_joined|date:"M d, Y" }}</td></tr>
+          <td><span class="badge role">{{ u.get_role_display }}</span></td><td>{{ u.date_joined|date:"M d, Y" }}</td></tr>
     {% endfor %}
+    </tbody>
   </table>
-  <p><a class="btn" href="{% url 'admin:accounts_customuser_changelist' %}">Manage Users</a>
-  <a class="btn secondary" href="{% url 'admin:care_caretype_changelist' %}">Manage Care Types</a></p>
+  </div>
 </div>
 {% endblock %}

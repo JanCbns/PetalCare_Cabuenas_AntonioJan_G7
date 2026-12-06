@@ -1,20 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Care Tasks · PetalCare{% endblock %}
+{% block title %}Care tasks · PetalCare{% endblock %}
 {% block content %}
-<h2>Care Tasks</h2>
-<div class="tabs">
+<div class="page-head"><h1>Care tasks</h1></div>
+<nav class="tabs" aria-label="Filter tasks">
   {% for key, label in filters.items %}
-    <a class="btn small {% if key != current %}secondary{% endif %}" href="?status={{ key }}">{{ label }}</a>
+    <a class="tab" href="?status={{ key }}"{% if key == current %} aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
-</div>
+</nav>
 <div class="card">
 {% if tasks %}
+  <div class="table-wrap">
   <table>
-    <tr><th>Plant</th><th>Care</th><th>Due</th><th>Status</th><th></th></tr>
+    <thead><tr><th>Plant</th><th>Care</th><th>Due</th><th>Status</th><th></th></tr></thead>
+    <tbody>
     {% for t in tasks %}
     <tr>
       <td><a href="{% url 'plant_detail' t.schedule.plant_id %}">{{ t.schedule.plant.name }}</a></td>
-      <td>{{ t.schedule.care_type }}</td>
+      <td><span class="chip chip-{{ t.schedule.care_type.name|slugify }}">{{ t.schedule.care_type }}</span></td>
       <td>{{ t.due_datetime|date:"M d, Y h:i A" }}</td>
       <td>
         {% if t.is_overdue %}<span class="badge overdue">Overdue</span>
@@ -25,6 +27,7 @@
         {% else %}<span class="badge">Upcoming</span>{% endif %}
       </td>
       <td>
+        <div class="actions end">
         {% if t.is_pending %}
         <form class="inline" method="post" action="{% url 'task_done' t.pk %}">{% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -37,19 +40,25 @@
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button class="btn small secondary" type="submit">Undo</button></form>
         {% endif %}
+        </div>
       </td>
     </tr>
     {% endfor %}
+    </tbody>
   </table>
+  </div>
   {% if is_paginated %}
-  <p>
-    {% if page_obj.has_previous %}<a href="?status={{ current }}&page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}
-    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-    {% if page_obj.has_next %}<a href="?status={{ current }}&page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
-  </p>
+  <div class="pager">
+    {% if page_obj.has_previous %}<a class="btn small secondary" href="?status={{ current }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn small secondary" href="?status={{ current }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+  </div>
   {% endif %}
 {% else %}
-  <p>No {{ current }} tasks. <a href="{% url 'plant_list' %}">Open a plant</a> to add a care schedule.</p>
+  <div class="empty">
+    <span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-tasks"/></svg></span>
+    <p>No {{ current }} tasks. <a href="{% url 'plant_list' %}">Open a plant</a> to add a care schedule.</p>
+  </div>
 {% endif %}
 </div>
 {% endblock %}

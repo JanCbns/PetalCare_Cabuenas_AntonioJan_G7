@@ -1,13 +1,12 @@
-{% extends "base.html" %}
+{% extends "auth_base.html" %}
 {% block title %}Sign up · PetalCare{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>Create your PetalCare account</h2>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn" type="submit">Create account</button>
-  </form>
-  <p>Already registered? <a href="{% url 'login' %}">Log in</a></p>
-</div>
+<h1>Create your account</h1>
+<p class="sub">Start tracking care for your plants in a minute.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  <button class="btn block" type="submit">Create account</button>
+</form>
+<p class="switch">Already registered? <a href="{% url 'login' %}">Log in</a></p>
 {% endblock %}

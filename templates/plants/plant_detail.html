@@ -1,32 +1,38 @@
 {% extends "base.html" %}
 {% block title %}{{ plant.name }} · PetalCare{% endblock %}
 {% block content %}
+<a class="crumb" href="{% url 'plant_list' %}"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>My plants</a>
 <div class="card">
-  <div class="row">
-    <h2>{{ plant.name }}</h2>
-    <span>
+  <div class="card-head">
+    <div class="plant-top">
+      <span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span>
+      <h1>{{ plant.name }}</h1>
+    </div>
+    <div class="actions">
       <a class="btn small secondary" href="{% url 'plant_edit' plant.pk %}">Edit</a>
       <a class="btn small danger" href="{% url 'plant_delete' plant.pk %}">Delete</a>
-    </span>
+    </div>
   </div>
-  <table>
-    <tr><th>Species</th><td>{{ plant.species|default:"Not set" }}</td></tr>
-    <tr><th>Location</th><td>{{ plant.location|default:"Not set" }}</td></tr>
-    <tr><th>Date acquired</th><td>{{ plant.date_acquired|date:"M d, Y"|default:"Not set" }}</td></tr>
-    <tr><th>Notes</th><td>{{ plant.notes|default:"—"|linebreaksbr }}</td></tr>
-  </table>
+  <dl class="kv">
+    <dt>Species</dt><dd>{{ plant.species|default:"Not set" }}</dd>
+    <dt>Location</dt><dd>{{ plant.location|default:"Not set" }}</dd>
+    <dt>Date acquired</dt><dd>{{ plant.date_acquired|date:"M d, Y"|default:"Not set" }}</dd>
+    <dt>Notes</dt><dd>{{ plant.notes|default:"—"|linebreaksbr }}</dd>
+  </dl>
 </div>
-<div class="card" style="margin-top:1rem">
-  <div class="row">
-    <h3>Care schedules</h3>
-    {% if can_add_schedule %}<a class="btn small" href="{% url 'schedule_add' plant.pk %}">+ Add schedule</a>{% endif %}
+<div class="card">
+  <div class="card-head">
+    <h2>Care schedules</h2>
+    {% if can_add_schedule %}<a class="btn small" href="{% url 'schedule_add' plant.pk %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Add schedule</a>{% endif %}
   </div>
   {% if schedules %}
+  <div class="table-wrap">
   <table>
-    <tr><th>Care</th><th>Repeats</th><th>Next task</th><th></th></tr>
+    <thead><tr><th>Care</th><th>Repeats</th><th>Next task</th><th></th></tr></thead>
+    <tbody>
     {% for s in schedules %}
     <tr>
-      <td>{{ s.care_type }}</td>
+      <td><span class="chip chip-{{ s.care_type.name|slugify }}">{{ s.care_type }}</span></td>
       <td>{% if s.repeat_interval_days %}Every {{ s.repeat_interval_days }} day{{ s.repeat_interval_days|pluralize }}{% else %}One-time{% endif %}</td>
       <td>
         {% if s.next_task %}
@@ -36,6 +42,7 @@
         {% else %}<span class="muted">All done</span>{% endif %}
       </td>
       <td>
+        <div class="actions end">
         {% if s.next_task %}
         <form class="inline" method="post" action="{% url 'task_done' s.next_task.pk %}">{% csrf_token %}
           <input type="hidden" name="next" value="{{ request.path }}">
@@ -46,13 +53,15 @@
         {% endif %}
         <a class="btn small secondary" href="{% url 'schedule_edit' s.pk %}">Edit</a>
         <a class="btn small danger" href="{% url 'schedule_delete' s.pk %}">Delete</a>
+        </div>
       </td>
     </tr>
     {% endfor %}
+    </tbody>
   </table>
+  </div>
   {% else %}
-  <p>No care schedules yet. Add one for watering, fertilizing or repotting.</p>
+  <div class="empty"><p>No care schedules yet. Add one for watering, fertilizing or repotting.</p></div>
   {% endif %}
 </div>
-<p><a href="{% url 'plant_list' %}">← Back to My Plants</a></p>
 {% endblock %}
