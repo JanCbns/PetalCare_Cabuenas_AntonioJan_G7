@@ -1,32 +1,44 @@
 {% extends "base.html" %}
-{% block title %}My Plants · PetalCare{% endblock %}
+{% block title %}My plants · PetalCare{% endblock %}
 {% block content %}
-<div class="row">
-  <h2>My Plants <small class="muted">({{ plant_count }}/{{ max_plants }})</small></h2>
-  <a class="btn" href="{% url 'plant_add' %}">+ Add plant</a>
+<div class="page-head">
+  <div>
+    <h1>My plants</h1>
+    <p>{{ plant_count }} of {{ max_plants }} plants</p>
+  </div>
+  <a class="btn" href="{% url 'plant_add' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Add plant</a>
 </div>
-<form method="get" class="searchbar">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search by name or species">
+<form method="get" class="searchbar" role="search">
+  <div class="grow">
+    <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by name or species" aria-label="Search plants">
+  </div>
   <button class="btn" type="submit">Search</button>
   {% if q %}<a class="btn secondary" href="{% url 'plant_list' %}">Clear</a>{% endif %}
 </form>
 {% if plants %}
 <div class="grid">
   {% for plant in plants %}
-  <div class="card">
-    <h3><a href="{% url 'plant_detail' plant.pk %}">{{ plant.name }}</a></h3>
-    <p class="muted">{{ plant.species|default:"Species not set" }}</p>
-    <p>📍 {{ plant.location|default:"No location" }}</p>
-    <p>
+  <div class="card plant-card">
+    <div class="plant-top">
+      <span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span>
+      <div>
+        <h3><a href="{% url 'plant_detail' plant.pk %}">{{ plant.name }}</a></h3>
+        <span class="muted">{{ plant.species|default:"Species not set" }}</span>
+      </div>
+    </div>
+    <p class="plant-meta"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>{{ plant.location|default:"No location" }}</p>
+    <div class="actions">
       <a class="btn small" href="{% url 'plant_detail' plant.pk %}">View</a>
       <a class="btn small secondary" href="{% url 'plant_edit' plant.pk %}">Edit</a>
       <a class="btn small danger" href="{% url 'plant_delete' plant.pk %}">Delete</a>
-    </p>
+    </div>
   </div>
   {% endfor %}
 </div>
 {% else %}
-<div class="card">
+<div class="card empty">
+  <span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span>
   {% if q %}<p>No plants match “{{ q }}”.</p>
   {% else %}<p>Your garden is empty. <a href="{% url 'plant_add' %}">Add your first plant</a> to get started.</p>{% endif %}
 </div>

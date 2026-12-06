@@ -6,7 +6,7 @@ from django.utils import timezone
 from plants.models import Plant
 from .models import CareTask
 
-CHART_COLORS = ["#2f6b3f", "#e0a030", "#5b8fd1", "#b565a7", "#d1605b"]
+CHART_COLORS = ["#1f7a4d", "#d9a21b", "#2a6fb8", "#d94f7b", "#8a5fb5"]
 
 
 def dashboard_stats(user):

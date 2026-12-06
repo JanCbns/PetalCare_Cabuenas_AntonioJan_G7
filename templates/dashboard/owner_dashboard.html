@@ -1,39 +1,63 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · PetalCare{% endblock %}
 {% block content %}
-<h2>Hello, {{ user.first_name|default:user.username }} 🌿</h2>
-<div class="cards">
-  <a class="card statlink" href="{% url 'plant_list' %}"><strong>{{ total_plants }}</strong>Total Plants</a>
-  <a class="card statlink" href="{% url 'task_list' %}?status=pending"><strong>{{ due_today }}</strong>Due Today</a>
-  <a class="card statlink" href="{% url 'task_list' %}?status=overdue"><strong>{{ overdue }}</strong>Overdue</a>
+<div class="page-head">
+  <div>
+    <h1>Hello, {{ user.first_name|default:user.username }}</h1>
+    <p>{% now "l, F j" %}</p>
+  </div>
+  <a class="btn" href="{% url 'plant_add' %}"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Add plant</a>
+</div>
+<div class="stats">
+  <a class="stat" href="{% url 'plant_list' %}">
+    <span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span>
+    <span><strong>{{ total_plants }}</strong><span class="lbl">Total plants</span></span>
+  </a>
+  <a class="stat" href="{% url 'task_list' %}?status=pending">
+    <span class="stat-ico tone-amber"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <span><strong>{{ due_today }}</strong><span class="lbl">Due today</span></span>
+  </a>
+  <a class="stat" href="{% url 'task_list' %}?status=overdue">
+    <span class="stat-ico tone-red"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span>
+    <span><strong>{{ overdue }}</strong><span class="lbl">Overdue</span></span>
+  </a>
 </div>
 <div class="card">
-  <div class="row"><h3>Upcoming Care</h3><a href="{% url 'task_list' %}">See all tasks →</a></div>
+  <div class="card-head"><h2>Upcoming care</h2><a href="{% url 'task_list' %}">See all tasks</a></div>
   {% if upcoming %}
+  <div class="table-wrap">
   <table>
-    <tr><th>Plant</th><th>Care</th><th>Due</th><th></th></tr>
+    <thead><tr><th>Plant</th><th>Care</th><th>Due</th><th></th></tr></thead>
+    <tbody>
     {% for t in upcoming %}
     <tr>
       <td><a href="{% url 'plant_detail' t.schedule.plant_id %}">{{ t.schedule.plant.name }}</a></td>
-      <td>{{ t.schedule.care_type }}</td>
+      <td><span class="chip chip-{{ t.schedule.care_type.name|slugify }}">{{ t.schedule.care_type }}</span></td>
       <td>{{ t.due_datetime|date:"M d, h:i A" }}
         {% if t.is_overdue %}<span class="badge overdue">Overdue</span>
         {% elif t.is_due_today %}<span class="badge today">Today</span>{% endif %}</td>
       <td>
-        <form class="inline" method="post" action="{% url 'task_done' t.pk %}">{% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.path }}">
-          <button class="btn small" type="submit">Done</button></form>
-        <form class="inline" method="post" action="{% url 'task_skip' t.pk %}">{% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.path }}">
-          <button class="btn small secondary" type="submit">Skip</button></form>
+        <div class="actions end">
+          <form class="inline" method="post" action="{% url 'task_done' t.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn small" type="submit">Done</button></form>
+          <form class="inline" method="post" action="{% url 'task_skip' t.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn small secondary" type="submit">Skip</button></form>
+        </div>
       </td>
     </tr>
     {% endfor %}
+    </tbody>
   </table>
+  </div>
   {% elif total_plants %}
-  <p>No upcoming care tasks. Open a plant and add a care schedule.</p>
+  <div class="empty"><p>No upcoming care tasks. Open a plant and add a care schedule.</p></div>
   {% else %}
-  <p>Welcome! <a href="{% url 'plant_add' %}">Add your first plant</a>, then set up its care schedule.</p>
+  <div class="empty">
+    <span class="stat-ico tone-green"><svg class="ico" aria-hidden="true"><use href="#i-leaf"/></svg></span>
+    <p>Welcome! <a href="{% url 'plant_add' %}">Add your first plant</a>, then set up its care schedule.</p>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

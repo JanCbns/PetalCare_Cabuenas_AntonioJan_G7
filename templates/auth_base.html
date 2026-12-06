@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PetalCare{% endblock %}</title>
+  {% include "partials/styles.html" %}
+</head>
+<body>
+{% include "partials/icons.html" %}
+<div class="auth">
+  <aside class="auth-art" aria-hidden="true">
+    <a class="brand" href="{% url 'login' %}" tabindex="-1"><svg class="logo"><use href="#i-logo"/></svg>PetalCare</a>
+    <svg class="art" viewBox="0 0 400 400" role="presentation">
+      <circle cx="200" cy="230" r="150" fill="#1b4a33"/><circle cx="200" cy="230" r="105" fill="#215a3e"/>
+      <path d="M200 290V170" stroke="#7fd1a1" stroke-width="6" stroke-linecap="round"/>
+      <path d="M200 240c-50 0-75-30-75-70 45 0 75 25 75 70z" fill="#4fb883"/>
+      <path d="M200 205c40 0 62-24 62-58-38 0-62 22-62 58z" fill="#7fd1a1"/>
+      <path d="M200 172c-5-25 5-45 30-60 8 28-5 50-30 60z" fill="#a8e6c1"/>
+      <path d="M150 300h100l-12 70h-76z" fill="#d94f7b"/><rect x="142" y="290" width="116" height="16" rx="6" fill="#e8688f"/>
+    </svg>
+    <div>
+      <h2>Know what every plant needs, and when.</h2>
+      <p>Schedule watering, fertilizing and repotting, then check tasks off as you go.</p>
+    </div>
+  </aside>
+  <main class="auth-main" id="main">
+    <div class="auth-card">
+      <div class="auth-brand-mobile"><a class="brand" href="{% url 'login' %}"><svg class="logo"><use href="#i-logo"/></svg>PetalCare</a></div>
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import io
+﻿import io
 import os
 import re
 from pathlib import Path
@@ -27,30 +27,30 @@ class SourceAuditTests(SimpleTestCase):
     def test_no_raw_sql_in_application_code(self):
         pattern = re.compile(r"\.raw\(|\.extra\(|cursor\(|RawSQL")
         for path in self.python_files():
-            self.assertIsNone(pattern.search(path.read_text()), path)
+            self.assertIsNone(pattern.search(path.read_text(encoding="utf-8")), path)
 
     def test_no_safe_filter_or_mark_safe(self):
         for path in (BASE / "templates").rglob("*.html"):
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             self.assertNotIn("|safe", text, path)
             self.assertNotIn("autoescape off", text, path)
         for path in self.python_files():
-            self.assertNotIn("mark_safe", path.read_text(), path)
+            self.assertNotIn("mark_safe", path.read_text(encoding="utf-8"), path)
 
     def test_every_post_form_has_csrf_token(self):
         for path in (BASE / "templates").rglob("*.html"):
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             for form in re.findall(r"<form[^>]*method=\"post\"[^>]*>(.*?)</form>", text, re.S | re.I):
                 self.assertIn("csrf_token", form, path)
             self.assertNotRegex(text, r"<form(?![^>]*method=)", path)
 
     def test_env_file_is_ignored_by_git(self):
-        self.assertIn(".env", (BASE / ".gitignore").read_text().splitlines())
+        self.assertIn(".env", (BASE / ".gitignore").read_text(encoding="utf-8").splitlines())
 
 
 class SettingsTests(SimpleTestCase):
     def test_secret_key_and_debug_come_from_environment(self):
-        text = (BASE / "petalcare" / "settings.py").read_text()
+        text = (BASE / "petalcare" / "settings.py").read_text(encoding="utf-8")
         self.assertIn('os.getenv("SECRET_KEY")', text)
         self.assertIn('env_bool("DEBUG"', text)
         self.assertNotRegex(text, r"SECRET_KEY\s*=\s*[\"']")

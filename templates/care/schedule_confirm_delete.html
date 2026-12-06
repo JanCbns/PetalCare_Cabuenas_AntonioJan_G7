@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Delete schedule · PetalCare{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>Delete {{ schedule.care_type }} schedule for {{ schedule.plant.name }}?</h2>
-  <p>The schedule, its pending task and its task history will be removed. This cannot be undone.</p>
+<div class="card form-card">
+  <h1>Delete {{ schedule.care_type }} schedule for {{ schedule.plant.name }}?</h1>
+  <p class="muted">The schedule, its pending task and its task history will be removed. This cannot be undone.</p>
   <form method="post">
     {% csrf_token %}
-    <button class="btn danger" type="submit">Yes, delete</button>
-    <a class="btn secondary" href="{% url 'plant_detail' schedule.plant_id %}">Cancel</a>
+    <div class="form-actions">
+      <button class="btn danger solid" type="submit">Yes, delete</button>
+      <a class="btn secondary" href="{% url 'plant_detail' schedule.plant_id %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

@@ -1,13 +1,21 @@
 {% extends "base.html" %}
 {% block title %}{% if object %}Edit schedule{% else %}Add schedule{% endif %} · PetalCare{% endblock %}
 {% block content %}
-<div class="card">
-  <h2>{% if object %}Edit {{ object.care_type }} schedule{% else %}Add care schedule{% endif %} <small class="muted">for {{ plant.name }}</small></h2>
+<a class="crumb" href="{% url 'plant_detail' plant.pk %}"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>{{ plant.name }}</a>
+<div class="page-head">
+  <div>
+    <h1>{% if object %}Edit {{ object.care_type }} schedule{% else %}Add care schedule{% endif %}</h1>
+    <p>For {{ plant.name }}</p>
+  </div>
+</div>
+<div class="card form-card">
   <form method="post" novalidate>
     {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn" type="submit">{% if object %}Save changes{% else %}Create schedule{% endif %}</button>
-    <a class="btn secondary" href="{% url 'plant_detail' plant.pk %}">Cancel</a>
+    {% include "partials/form_fields.html" %}
+    <div class="form-actions">
+      <button class="btn" type="submit">{% if object %}Save changes{% else %}Create schedule{% endif %}</button>
+      <a class="btn secondary" href="{% url 'plant_detail' plant.pk %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}
